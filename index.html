@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Budget Dashboard</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0f0f0f;color:#f0f0f0;font-family:system-ui,sans-serif;padding:1.5rem;min-height:100vh}
+.header{text-align:center;margin-bottom:1.5rem}
+.header h1{font-size:22px;font-weight:500;letter-spacing:1px}
+.header p{font-size:13px;color:#888;margin-top:4px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:1rem}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:1rem}
+.card{background:#1a1a1a;border:0.5px solid #2a2a2a;border-radius:12px;padding:1rem}
+.card-title{font-size:11px;color:#666;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+.metric{font-size:22px;font-weight:500;color:#f0f0f0}
+.metric.green{color:#4ade80}
+.metric.red{color:#f87171}
+.input-row{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.input-row label{font-size:12px;color:#888}
+.input-row input{background:#111;border:0.5px solid #333;border-radius:8px;color:#f0f0f0;font-size:14px;padding:8px 10px;width:100%;outline:none}
+.input-row input:focus{border-color:#666}
+.section-title{font-size:13px;font-weight:500;color:#aaa;margin:1rem 0 0.5rem;text-transform:uppercase;letter-spacing:1px}
+.expense-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;align-items:center}
+.expense-input{background:#111;border:0.5px solid #333;border-radius:8px;color:#f0f0f0;font-size:13px;padding:6px 10px;width:100%;outline:none}
+.expense-input:focus{border-color:#666}
+.add-btn{background:transparent;border:0.5px dashed #444;border-radius:8px;color:#888;cursor:pointer;font-size:12px;padding:8px;width:100%;margin-top:4px}
+.add-btn:hover{border-color:#888;color:#ccc}
+.remove-btn{background:transparent;border:none;color:#555;cursor:pointer;font-size:16px;padding:0 4px}
+.remove-btn:hover{color:#f87171}
+.progress-bar-bg{background:#222;border-radius:99px;height:10px;overflow:hidden;margin:6px 0}
+.progress-bar-fill{background:linear-gradient(90deg,#fbbf24,#f59e0b);border-radius:99px;height:10px;transition:width 0.4s}
+.progress-labels{display:flex;justify-content:space-between;font-size:11px;color:#666}
+.chart-wrap{position:relative;width:100%;height:220px}
+.legend{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:8px}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:12px;color:#888}
+.legend-dot{width:10px;height:10px;border-radius:2px}
+.divider{border:none;border-top:0.5px solid #222;margin:1rem 0}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Budget Dashboard</h1>
+  <p>Biweekly personal finance tracker</p>
+</div>
+
+<div class="grid-3">
+  <div class="card">
+    <div class="card-title">Total income</div>
+    <div class="metric green" id="m-income">$0</div>
+  </div>
+  <div class="card">
+    <div class="card-title">Total expenses</div>
+    <div class="metric red" id="m-expenses">$0</div>
+  </div>
+  <div class="card">
+    <div class="card-title">Left this period</div>
+    <div class="metric" id="m-left">$0</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-title">Income</div>
+    <div class="input-row">
+      <label>Bi-weekly salary</label>
+      <input type="number" id="salary" value="1565.83" oninput="recalc()">
+    </div>
+    <div class="input-row">
+      <label>Other income (optional)</label>
+      <input type="number" id="other-income" value="0" oninput="recalc()">
+    </div>
+    <div class="section-title">Fixed expenses</div>
+    <div id="expense-list"></div>
+    <button class="add-btn" onclick="addExpense()">+ Add expense</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Savings goal tracker</div>
+    <div class="input-row">
+      <label>Goal name</label>
+      <input type="text" id="goal-name" value="Paris Trip" oninput="recalc()">
+    </div>
+    <div class="input-row">
+      <label>Goal amount ($)</label>
+      <input type="number" id="goal-amount" value="2000" oninput="recalc()">
+    </div>
+    <div class="input-row">
+      <label>Amount saved so far ($)</label>
+      <input type="number" id="goal-saved" value="1587.45" oninput="recalc()">
+    </div>
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span style="font-size:13px;color:#ccc" id="goal-label">Paris Trip</span>
+        <span style="font-size:13px;color:#fbbf24;font-weight:500" id="goal-pct">0%</span>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="goal-bar" style="width:0%"></div>
+      </div>
+      <div class="progress-labels">
+        <span id="goal-saved-label">$0 saved</span>
+        <span id="goal-remaining-label">$0 remaining</span>
+      </div>
+      <div style="margin-top:10px;font-size:13px;color:#888;text-align:center" id="goal-message"></div>
+    </div>
+    <hr class="divider">
+    <div class="card-title">Disposable income</div>
+    <div class="metric" id="m-disposable" style="font-size:18px">$0</div>
+    <div style="font-size:12px;color:#666;margin-top:4px">After fixed expenses</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">Spending breakdown</div>
+  <div class="legend" id="chart-legend"></div>
+  <div class="chart-wrap">
+    <canvas id="donutChart"></canvas>
+  </div>
+</div>
+
+<script>
+const COLORS=['#a78bfa','#fbbf24','#4ade80','#f87171','#60a5fa','#fb923c','#e879f9','#34d399'];
+let expenses=[
+  {name:'Rent',amount:700},
+  {name:'Car payment',amount:171.35},
+  {name:'Electric',amount:46},
+  {name:'Paris savings',amount:200},
+  {name:'Credit card',amount:100}
+];
+let chart;
+
+function renderExpenses(){
+  document.getElementById('expense-list').innerHTML=expenses.map((e,i)=>`
+    <div class="expense-row">
+      <input class="expense-input" placeholder="Category" value="${e.name}" oninput="expenses[${i}].name=this.value;recalc()">
+      <div style="display:flex;gap:6px;align-items:center">
+        <input class="expense-input" type="number" value="${e.amount}" oninput="expenses[${i}].amount=parseFloat(this.value)||0;recalc()">
+        <button class="remove-btn" onclick="removeExpense(${i})">✕</button>
+      </div>
+    </div>`).join('');
+}
+
+function addExpense(){
+  expenses.push({name:'New expense',amount:0});
+  renderExpenses();recalc();
+}
+
+function removeExpense(i){
+  expenses.splice(i,1);renderExpenses();recalc();
+}
+
+function fmt(n){return'$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+
+function recalc(){
+  const salary=parseFloat(document.getElementById('salary').value)||0;
+  const other=parseFloat(document.getElementById('other-income').value)||0;
+  const totalIncome=salary+other;
+  const totalExp=expenses.reduce((s,e)=>s+(parseFloat(e.amount)||0),0);
+  const disposable=totalIncome-totalExp;
+
+  document.getElementById('m-income').textContent=fmt(totalIncome);
+  document.getElementById('m-expenses').textContent=fmt(totalExp);
+
+  const leftEl=document.getElementById('m-left');
+  leftEl.textContent=(disposable<0?'-':'')+fmt(disposable);
+  leftEl.className='metric'+(disposable>=0?' green':' red');
+
+  const dispEl=document.getElementById('m-disposable');
+  dispEl.textContent=(disposable<0?'-':'')+fmt(disposable);
+  dispEl.style.color=disposable>=0?'#4ade80':'#f87171';
+
+  const goalName=document.getElementById('goal-name').value||'Goal';
+  const goalAmt=parseFloat(document.getElementById('goal-amount').value)||1;
+  const goalSaved=parseFloat(document.getElementById('goal-saved').value)||0;
+  const pct=Math.min(goalSaved/goalAmt,1);
+  const remaining=Math.max(goalAmt-goalSaved,0);
+
+  document.getElementById('goal-label').textContent=goalName;
+  document.getElementById('goal-pct').textContent=Math.round(pct*100)+'%';
+  document.getElementById('goal-bar').style.width=(pct*100)+'%';
+  document.getElementById('goal-saved-label').textContent=fmt(goalSaved)+' saved';
+  document.getElementById('goal-remaining-label').textContent=fmt(remaining)+' remaining';
+  document.getElementById('goal-message').textContent=pct>=1?'Goal complete!':pct>=0.75?'Almost there!':pct>=0.5?'Halfway there!':pct>=0.25?'Good start!':'Just getting started!';
+
+  updateChart();
+}
+
+function updateChart(){
+  const labels=expenses.map(e=>e.name);
+  const data=expenses.map(e=>Math.max(parseFloat(e.amount)||0,0));
+  const total=data.reduce((a,b)=>a+b,0);
+
+  document.getElementById('chart-legend').innerHTML=labels.map((l,i)=>`
+    <div class="legend-item">
+      <div class="legend-dot" style="background:${COLORS[i%COLORS.length]}"></div>
+      ${l} ${total>0?Math.round(data[i]/total*100)+'%':''}
+    </div>`).join('');
+
+  if(chart){
+    chart.data.labels=labels;
+    chart.data.datasets[0].data=data;
+    chart.data.datasets[0].backgroundColor=labels.map((_,i)=>COLORS[i%COLORS.length]);
+    chart.update();
+  } else {
+    chart=new Chart(document.getElementById('donutChart'),{
+      type:'doughnut',
+      data:{labels,datasets:[{data,backgroundColor:labels.map((_,i)=>COLORS[i%COLORS.length]),borderColor:'#111',borderWidth:2}]},
+      options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>{const t=ctx.dataset.data.reduce((a,b)=>a+b,0);return ` ${ctx.label}: $${ctx.parsed.toFixed(2)} (${Math.round(ctx.parsed/t*100)}%)`;}}}}}
+    });
+  }
+}
+
+renderExpenses();
+recalc();
+</script>
+</body>
+</html>
